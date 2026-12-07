@@ -8,6 +8,8 @@
   `private`, nem as funções principais do PDV.
 - Nenhuma migration, cadastro comercial ou emissão foi executada no banco real
   durante esta revisão.
+- Com sua autorização, os arquivos foram publicados na branch
+  `review/pdv-instalacao-segura-20261207`, sem alterar a `main`.
 - Dependências PHP conferidas por `composer install` a partir do lockfile.
 - TypeScript e o teste de roteamento foram revalidados. Esses resultados não
   substituem a aprovação dos testes de segurança.
@@ -67,10 +69,14 @@ Abra o projeto:
 
 <https://lovable.dev/projects/a87e094c-8fa6-4ff4-8acc-315432e7b7ea>
 
-As mudanças do PDV e os testes ainda precisam estar disponíveis no projeto
-Lovable (o commit `2a468e4` foi local; a revisão não publicou commits). Não
-assuma que o Lovable já recebeu os arquivos locais. Depois de sincronizar pelo
-fluxo normal, sem force push, envie:
+As mudanças do PDV e os testes estão disponíveis nesta branch de revisão:
+
+<https://github.com/ryuhhero133-sketch/carrinho-no-zap/tree/review/pdv-instalacao-segura-20261207>
+
+A `main` não foi alterada. Uma branch publicada no GitHub não significa que o
+Lovable já a selecionou nem que o banco foi instalado. Disponibilize essa branch
+no editor pelo fluxo suportado pelo projeto; não faça merge nem publique em
+produção antes da revisão. Depois, envie:
 
 > Continue a instalação do PDV Eduardo e Borges sem alterar o layout, as cores,
 > a logomarca ou as funcionalidades. Use o Supabase perfumaria, referência
