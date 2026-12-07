@@ -10,6 +10,26 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+// Nunca aplicar um bundle que falha nos testes de isolamento e integridade.
+// Conforme AGENTS.md, mudanças de esquema devem ser solicitadas pelo Lovable.
+const preflight = spawnSync(
+  process.execPath,
+  [
+    "--liftoff-only",
+    "--no-wasm-tier-up",
+    "--wasm-num-compilation-tasks=1",
+    "--max-old-space-size=256",
+    fileURLToPath(new URL("./security-preflight.mjs", import.meta.url)),
+  ],
+  { stdio: "inherit" },
+);
+if (preflight.error || preflight.status !== 0) {
+  console.error("Instalação remota interrompida: o preflight de segurança não foi aprovado.");
+  process.exit(1);
+}
 
 const projectRef = process.env.SUPABASE_PROJECT_REF ?? "uoadlauxtnywuvgnqtaw";
 const token = process.env.SUPABASE_ACCESS_TOKEN;

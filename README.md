@@ -1,5 +1,12 @@
 # PDV Eduardo e Borges — Perfumaria
 
+> **Instalação remota pendente — não usar em produção.** A revisão de instalação
+> de 07/12/2026 reproduziu cinco falhas de isolamento, pagamentos, caixa e fiscal
+> que os testes nominais não cobriam. O banco remoto não foi alterado. Consulte
+> [docs/INSTALACAO_PENDENCIAS.md](docs/INSTALACAO_PENDENCIAS.md) antes de executar
+> os comandos de instalação abaixo. O esquema precisa ser corrigido pelo
+> Lovable, conforme `AGENTS.md`.
+
 Frente de caixa (PDV) da **Eduardo e Borges Perfumaria**, com venda por código de
 barras, controle real de estoque, caixa, financeiro, relatórios, clientes, equipe
 e emissão de **NFC-e modelo 65** pela SEFAZ-PE.

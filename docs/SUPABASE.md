@@ -1,5 +1,11 @@
 # Supabase — schema, RLS, RPCs e migrations
 
+> **Instalação suspensa.** O pacote SQL atual ainda não foi aplicado no projeto
+> remoto e reprova o preflight de segurança. As opções de aplicação descritas
+> abaixo são referência, não uma recomendação para executar esse bundle.
+> Consulte [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md) e peça a correção
+> pelo Lovable conforme `AGENTS.md`.
+
 Projeto: **perfumaria**  
 URL: `https://uoadlauxtnywuvgnqtaw.supabase.co`  
 Publishable Key: no `.env` local (nunca a `service_role`).

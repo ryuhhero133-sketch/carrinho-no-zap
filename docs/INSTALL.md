@@ -1,5 +1,10 @@
 # Instalação e configuração
 
+> **Não execute o bundle atual no banco remoto.** O preflight adicional
+> reproduziu cinco falhas de segurança/integridade. Siga primeiro
+> [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md). A aplicação do esquema
+> está pendente de correção pelo Lovable, conforme `AGENTS.md`.
+
 Guia do zero até a primeira NFC-e de homologação.
 
 ---

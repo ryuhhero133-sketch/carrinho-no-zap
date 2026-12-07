@@ -12,10 +12,12 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:check": "node scripts/check-migrations.mjs",
+    "db:check": "node --liftoff-only --no-wasm-tier-up --wasm-num-compilation-tasks=1 --max-old-space-size=256 scripts/check-migrations.mjs",
+    "db:security:check": "node --liftoff-only --no-wasm-tier-up --wasm-num-compilation-tasks=1 --max-old-space-size=256 scripts/security-preflight.mjs",
+    "db:preflight": "npm run db:check && npm run db:security:check",
     "db:bundle": "node scripts/bundle-migrations.mjs",
     "db:apply:remote": "node scripts/apply-supabase.mjs",
-    "db:push": "supabase db push"
+    "db:push": "npm run db:preflight && supabase db push"
   },
   "overrides": {
     "rolldown": "1.2.1",
