@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- PDV data is kept in browser localStorage (eb_* keys) for this demo version; why: spec asks for local demo stock, no backend yet.
+- WhatsApp uses wa.me links built in src/components/pdv/data.ts; why: click-to-chat needs no connector.

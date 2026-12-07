@@ -30,6 +30,15 @@
  */
 
 @theme inline {
+  --font-brand: "Cinzel", serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-plum: var(--plum);
+  --color-violet: var(--violet);
+  --color-gold: var(--gold);
+  --color-gold-glow: var(--gold-glow);
+  --color-pearl: var(--pearl);
+  --color-zap: var(--zap);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,6 +82,13 @@
 }
 
 :root {
+  --ink: #100711;
+  --plum: #240B2B;
+  --violet: #450D4B;
+  --gold: #D4A44E;
+  --gold-glow: #FFD77C;
+  --pearl: #F7F4F7;
+  --zap: #25D366;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -154,3 +170,7 @@
     color: var(--color-foreground);
   }
 }
+
+@utility gold-bar { background: linear-gradient(180deg, var(--gold-glow), var(--gold) 55%, #a87a2c); }
+@utility gold-text { background: linear-gradient(180deg, var(--gold-glow), var(--gold) 60%, #a87a2c); background-clip: text; color: transparent; }
+@utility pdv-bg { background: radial-gradient(ellipse at 40% 20%, var(--violet), var(--plum) 55%, var(--ink)); }
