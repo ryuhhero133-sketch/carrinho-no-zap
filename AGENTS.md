@@ -29,5 +29,6 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- PDV data is kept in browser localStorage (eb_* keys) for this demo version; why: spec asks for local demo stock, no backend yet.
-- WhatsApp uses wa.me links built in src/components/pdv/data.ts; why: click-to-chat needs no connector.
+- PDV data lives in Supabase (Postgres + RLS + RPCs). Only the Supabase auth token and a short-lived pending-sale idempotency key use browser storage; commercial data must not go to localStorage.
+- WhatsApp uses wa.me links built in src/lib/pdv/whatsapp.ts; why: click-to-chat needs no connector.
+- Fiscal secrets (A1 certificate, password, CSC) stay in fiscal-connector/ or the private Postgres schema; never put them in the frontend or repository.

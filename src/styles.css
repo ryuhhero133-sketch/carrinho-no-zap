@@ -83,12 +83,12 @@
 
 :root {
   --ink: #100711;
-  --plum: #240B2B;
-  --violet: #450D4B;
-  --gold: #D4A44E;
-  --gold-glow: #FFD77C;
-  --pearl: #F7F4F7;
-  --zap: #25D366;
+  --plum: #240b2b;
+  --violet: #450d4b;
+  --gold: #d4a44e;
+  --gold-glow: #ffd77c;
+  --pearl: #f7f4f7;
+  --zap: #25d366;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -171,6 +171,58 @@
   }
 }
 
-@utility gold-bar { background: linear-gradient(180deg, var(--gold-glow), var(--gold) 55%, #a87a2c); }
-@utility gold-text { background: linear-gradient(180deg, var(--gold-glow), var(--gold) 60%, #a87a2c); background-clip: text; color: transparent; }
-@utility pdv-bg { background: radial-gradient(ellipse at 40% 20%, var(--violet), var(--plum) 55%, var(--ink)); }
+@utility gold-bar {
+  background: linear-gradient(180deg, var(--gold-glow), var(--gold) 55%, #a87a2c);
+}
+@utility gold-text {
+  background: linear-gradient(180deg, var(--gold-glow), var(--gold) 60%, #a87a2c);
+  background-clip: text;
+  color: transparent;
+}
+@utility pdv-bg {
+  background: radial-gradient(ellipse at 40% 20%, var(--violet), var(--plum) 55%, var(--ink));
+}
+
+/* --------------------------------------------------------------------------
+ * Impressão térmica (cupom 80mm). O navegador imprime somente o cupom.
+ * A DANFE NFC-e oficial é gerada pelo conector local (NFePHP/sped-da).
+ * ------------------------------------------------------------------------ */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 2mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #cupom,
+  #cupom * {
+    visibility: visible !important;
+  }
+
+  #cupom {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    max-width: 80mm;
+    padding: 0;
+    border-radius: 0;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    font-size: 10px;
+  }
+
+  #cupom img {
+    width: 32mm !important;
+    height: 32mm !important;
+  }
+}

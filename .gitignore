@@ -30,3 +30,21 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ambiente / segredos
+.env
+.env.*
+!.env.example
+
+# Conector fiscal (certificado, senha, token, XMLs)
+fiscal-connector/.env
+fiscal-connector/certs/*
+!fiscal-connector/certs/.gitkeep
+fiscal-connector/storage/*
+!fiscal-connector/storage/.gitkeep
+
+# Supabase CLI
+supabase/.temp
+supabase/.branches
+fiscal-connector/vendor/
+fiscal-connector/storage/connector.lock

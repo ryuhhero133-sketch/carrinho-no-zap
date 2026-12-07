@@ -1,0 +1,31 @@
+{
+  "name": "eduardo-e-borges/pdv-fiscal-connector",
+  "description": "Conector fiscal local (NFC-e modelo 65, SEFAZ-PE) do PDV Eduardo e Borges",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.2",
+    "ext-curl": "*",
+    "ext-dom": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "nfephp-org/sped-nfe": "^5.2",
+    "nfephp-org/sped-da": "^1.1",
+    "vlucas/phpdotenv": "^5.6",
+    "monolog/monolog": "^3.7"
+  },
+  "autoload": {
+    "psr-4": {
+      "PdvFiscal\\": "src/"
+    }
+  },
+  "scripts": {
+    "start": "php bin/connector.php",
+    "check": "php bin/check.php"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true
+  }
+}
