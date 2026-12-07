@@ -6,7 +6,7 @@
  * Uso: npm run db:check
  */
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const db = new PGlite();
@@ -91,6 +91,22 @@ async function main() {
       fail(file, error);
       console.error("\nSQL inválido. Abortando.");
       process.exit(1);
+    }
+  }
+
+  const patchDir = join(process.cwd(), "supabase", "patches");
+  if (existsSync(patchDir)) {
+    for (const file of readdirSync(patchDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      try {
+        await db.exec(readFileSync(join(patchDir, file), "utf8"));
+        ok(file);
+      } catch (error) {
+        fail(file, error);
+        console.error("\nPatch SQL inválido. Abortando.");
+        process.exit(1);
+      }
     }
   }
 

@@ -8,7 +8,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
-
 const root = fileURLToPath(new URL("../", import.meta.url));
 const users = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
 const failures = [];
@@ -57,6 +56,13 @@ async function main() {
     .filter((name) => name.endsWith(".sql"))
     .sort()) {
     await db.exec(readFileSync(join(migrationDir, file), "utf8"));
+  }
+
+  const patchDir = join(root, "supabase", "patches");
+  for (const file of readdirSync(patchDir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()) {
+    await db.exec(readFileSync(join(patchDir, file), "utf8"));
   }
 
   const orgs = [];
