@@ -21,10 +21,12 @@ import { Logo } from "@/components/pdv/Logo";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AuthGate } from "@/components/pdv/AuthGate";
 import { PDVProvider, usePDV } from "@/lib/pdv/store";
-import type { CheckoutInput } from "@/lib/pdv/api";
+import { findProductForScan, type CheckoutInput } from "@/lib/pdv/api";
+import { useCart } from "@/lib/pdv/useCart";
+import { normalizeScan } from "@/lib/pdv/scanner";
+import { friendlyError } from "@/lib/pdv/errors";
 import { brl } from "@/lib/pdv/format";
 import { cartMessage, zapLink, ZAP_LABEL } from "@/lib/pdv/whatsapp";
-import type { Item, Product } from "@/lib/pdv/types";
 import { Pagamento } from "@/components/pdv/Pagamento";
 import { Consulta } from "@/components/pdv/Consulta";
 import { Clientes } from "@/components/pdv/Clientes";
@@ -70,7 +72,7 @@ function PDVApp() {
 }
 
 function PDV() {
-  const { staff } = useAuth();
+  const { staff, org } = useAuth();
   const {
     products,
     clients,
@@ -91,12 +93,20 @@ function PDV() {
     cancelExpenseAction,
   } = usePDV();
 
-  const [cart, setCart] = useState<Item[]>([]);
+  const { cart, msg, add, setCart, setMsg } = useCart();
   const [query, setQuery] = useState("");
-  const [msg, setMsg] = useState("");
   const [view, setView] = useState<View>(null);
   const [now, setNow] = useState<Date | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const scanQueue = useRef<Promise<void>>(Promise.resolve());
+  const scanEpoch = useRef(0);
+  const pendingScans = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      scanEpoch.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     setNow(new Date());
@@ -114,46 +124,35 @@ function PDV() {
   const total = subtotal - descontos;
   const last = cart[cart.length - 1];
 
-  function add(product: Product) {
-    if (!product.ativo) {
-      setMsg("Produto inativo");
-      return;
-    }
-    if (product.estoque <= 0) {
-      setMsg(`Sem estoque: ${product.nome}`);
-      return;
-    }
-    const existing = cart.find((item) => item.p.id === product.id);
-    if (existing && existing.qtd >= product.estoque) {
-      setMsg(`Estoque máximo disponível: ${product.estoque}`);
-      return;
-    }
-    setCart((current) =>
-      current.some((item) => item.p.id === product.id)
-        ? current.map((item) => (item.p.id === product.id ? { ...item, qtd: item.qtd + 1 } : item))
-        : [...current, { p: product, qtd: 1, desc: 0 }],
-    );
-    setMsg(`Adicionado: ${product.nome}`);
-  }
-
   function scan(event: React.FormEvent) {
     event.preventDefault();
-    const needle = query.trim().toLowerCase();
+    const needle = normalizeScan(query);
     if (!needle) return;
-    const product =
-      products.find(
-        (item) =>
-          item.barras.toLowerCase() === needle ||
-          item.codigo.toLowerCase() === needle ||
-          item.nome.toLowerCase() === needle,
-      ) ?? products.find((item) => item.nome.toLowerCase().includes(needle));
-    if (product) add(product);
-    else setMsg("Produto não encontrado");
     setQuery("");
+    inputRef.current?.focus();
+    const epoch = scanEpoch.current;
+    const orgId = org?.id ?? "";
+    pendingScans.current += 1;
+    const perform = async () => {
+      try {
+        if (epoch !== scanEpoch.current) return;
+        const product = await findProductForScan(orgId, needle);
+        if (epoch !== scanEpoch.current) return;
+        if (product) add(product);
+        else setMsg("Produto não encontrado. Cadastre o código em Produtos.");
+      } catch (caught) {
+        if (epoch === scanEpoch.current) setMsg(friendlyError(caught));
+      } finally {
+        pendingScans.current -= 1;
+      }
+    };
+    // Leituras rápidas são processadas em ordem, sem perder ou duplicar eventos.
+    scanQueue.current = scanQueue.current.then(perform, perform);
   }
 
   async function finish(input: CheckoutInput) {
     const sale = await checkout(input);
+    scanEpoch.current += 1;
     setCart([]);
     setMsg(`Venda #${sale.number} finalizada`);
     return sale;
@@ -177,6 +176,7 @@ function PDV() {
       "Nova Venda",
       ShoppingCart,
       () => {
+        scanEpoch.current += 1;
         setCart([]);
         setMsg("Nova venda iniciada");
       },
@@ -193,6 +193,10 @@ function PDV() {
       "Pagamento",
       CreditCard,
       () => {
+        if (pendingScans.current > 0) {
+          setMsg("Aguarde a leitura do produto terminar.");
+          return;
+        }
         if (!cart.length) {
           setMsg("Adicione produtos primeiro");
           return;
@@ -365,6 +369,10 @@ function PDV() {
               <input
                 ref={inputRef}
                 aria-label="Informe o produto"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Informe o Produto (código de barras, código ou nome) + Enter"

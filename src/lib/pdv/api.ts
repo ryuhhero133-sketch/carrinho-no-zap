@@ -1,6 +1,7 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { ApiError } from "./errors";
+import { resolveScan } from "./scanner";
 import {
   mapCash,
   mapClient,
@@ -121,6 +122,52 @@ export async function fetchProducts(orgId: string): Promise<Product[]> {
     .order("name")
     .returns<ProductRow[]>();
   return unwrap(data, error).map(mapProduct);
+}
+
+/** Consulta real: cobre EANs alternativos e produtos fora da página do catálogo. */
+export async function findProductForScan(orgId: string, rawValue: string): Promise<Product | null> {
+  if (!orgId) throw new ApiError("AUTH_REQUIRED");
+  const signal = AbortSignal.timeout(8000);
+  const findOne = async (column: "id" | "internal_code", value: string) => {
+    const { data, error } = await supabase
+      .from("v_products_full")
+      .select("*")
+      .eq("org_id", orgId)
+      .eq(column, value)
+      .abortSignal(signal)
+      .maybeSingle<ProductRow>();
+    if (error) throw new ApiError(error.message, error.code);
+    return data ? mapProduct(data) : null;
+  };
+
+  return resolveScan(rawValue, {
+    byBarcode: async (barcode) => {
+      const { data, error } = await supabase
+        .from("product_barcodes")
+        .select("product_id")
+        .eq("org_id", orgId)
+        .eq("barcode", barcode)
+        .abortSignal(signal)
+        .maybeSingle<{ product_id: string }>();
+      if (error) throw new ApiError(error.message, error.code);
+      return data ? findOne("id", data.product_id) : null;
+    },
+    byInternalCode: (code) => findOne("internal_code", code),
+    byName: async (name) => {
+      const pattern = name.replace(/[\\%_]/g, "\\$&");
+      const { data, error } = await supabase
+        .from("v_products_full")
+        .select("*")
+        .eq("org_id", orgId)
+        .ilike("name", `%${pattern}%`)
+        .order("name")
+        .order("id")
+        .limit(6)
+        .abortSignal(signal)
+        .returns<ProductRow[]>();
+      return unwrap(data, error).map(mapProduct);
+    },
+  });
 }
 
 export type ProductInput = {

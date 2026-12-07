@@ -48,3 +48,10 @@ supabase/.temp
 supabase/.branches
 fiscal-connector/vendor/
 fiscal-connector/storage/connector.lock
+
+# A1 e configuração privada criados no computador da loja
+fiscal-connector/.env.certificate
+fiscal-connector/certs/local-certificate.json
+fiscal-connector/certs/emitente.pfx
+!fiscal-connector/.env.example
+!fiscal-connector/.env.certificate.example

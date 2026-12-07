@@ -43,9 +43,25 @@ final class Config
         $supabaseUrl = rtrim(self::required('SUPABASE_URL'), '/');
         $supabaseKey = self::required('SUPABASE_PUBLISHABLE_KEY');
         $deviceToken = self::required('FISCAL_DEVICE_TOKEN');
-        $certPassword = self::required('CERT_PASSWORD');
-
-        $certPath = self::resolvePath($baseDir, self::required('CERT_PATH'));
+        // Senha do A1 em arquivo separado, para quem preferir não usar o
+        // configurador interativo. Ambos ficam fora do Git.
+        if (is_file($baseDir . '/.env.certificate')) {
+            Dotenv::createImmutable($baseDir, '.env.certificate')->safeLoad();
+        }
+        // Configuração privada criada no computador da loja, fora do frontend.
+        $localCertificate = [];
+        $localPath = $baseDir . '/certs/local-certificate.json';
+        if (is_file($localPath)) {
+            $localCertificate = json_decode((string) file_get_contents($localPath), true, 16, JSON_THROW_ON_ERROR);
+            if (!is_array($localCertificate)
+                || !is_string($localCertificate['path'] ?? null)
+                || !is_string($localCertificate['password'] ?? null)
+                || $localCertificate['password'] === '') {
+                throw new RuntimeException('Configuração privada do A1 inválida. Execute o configurador local.');
+            }
+        }
+        $certPassword = $localCertificate['password'] ?? self::required('CERT_PASSWORD');
+        $certPath = self::resolvePath($baseDir, $localCertificate['path'] ?? self::required('CERT_PATH'));
         if (!is_file($certPath)) {
             throw new RuntimeException(
                 "Certificado A1 não encontrado em {$certPath}. Coloque o .pfx na pasta certs/ e ajuste CERT_PATH."

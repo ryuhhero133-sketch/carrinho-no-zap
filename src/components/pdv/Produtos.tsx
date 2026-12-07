@@ -123,6 +123,16 @@ export function Produtos({
               step={type === "number" ? "0.01" : undefined}
               className={inputCls}
               value={String(form[key] ?? "")}
+              autoComplete={key === "barras" ? "off" : undefined}
+              onKeyDown={(event) => {
+                if (key === "barras" && event.key === "Enter") {
+                  // O Enter enviado pela pistola não deve salvar um cadastro incompleto.
+                  event.preventDefault();
+                  const inputs = Array.from(event.currentTarget.form?.elements ?? []);
+                  const next = inputs[inputs.indexOf(event.currentTarget) + 1];
+                  if (next instanceof HTMLInputElement) next.focus();
+                }
+              }}
               onChange={(event) => {
                 if (key === "estoque") setStockDirty(true);
                 setForm({
