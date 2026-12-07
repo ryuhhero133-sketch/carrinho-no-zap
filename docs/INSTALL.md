@@ -1,9 +1,9 @@
 # Instalação e configuração
 
-> **Não execute o bundle atual no banco remoto.** O preflight adicional
-> reproduziu cinco falhas de segurança/integridade. Siga primeiro
-> [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md). A aplicação do esquema
-> está pendente de correção pelo Lovable, conforme `AGENTS.md`.
+> **Banco do projeto perfumaria já instalado** com as migrations e o patch de
+> segurança em 07/12/2026. Para um ambiente novo, rode `npm run db:preflight`
+> antes de aplicar. Consulte [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md)
+> para o que ainda falta (deploy no Cloudflare e máquina da loja).
 
 Guia do zero até a primeira NFC-e de homologação.
 

@@ -1,10 +1,9 @@
 # Supabase — schema, RLS, RPCs e migrations
 
-> **Instalação suspensa.** O pacote SQL atual ainda não foi aplicado no projeto
-> remoto e reprova o preflight de segurança. As opções de aplicação descritas
-> abaixo são referência, não uma recomendação para executar esse bundle.
-> Consulte [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md) e peça a correção
-> pelo Lovable conforme `AGENTS.md`.
+> **Banco do projeto perfumaria já instalado** com as migrations e o patch de
+> segurança em 07/12/2026. O preflight e o fluxo completo passam. Antes de aplicar
+> em outro ambiente, rode `npm run db:preflight`. Consulte
+> [INSTALACAO_PENDENCIAS.md](INSTALACAO_PENDENCIAS.md) para deploy e loja.
 
 Projeto: **perfumaria**  
 URL: `https://uoadlauxtnywuvgnqtaw.supabase.co`  

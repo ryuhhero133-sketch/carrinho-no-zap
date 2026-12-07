@@ -1,11 +1,10 @@
 # PDV Eduardo e Borges — Perfumaria
 
-> **Instalação remota pendente — não usar em produção.** A revisão de instalação
-> de 07/12/2026 reproduziu cinco falhas de isolamento, pagamentos, caixa e fiscal
-> que os testes nominais não cobriam. O banco remoto não foi alterado. Consulte
-> [docs/INSTALACAO_PENDENCIAS.md](docs/INSTALACAO_PENDENCIAS.md) antes de executar
-> os comandos de instalação abaixo. O esquema precisa ser corrigido pelo
-> Lovable, conforme `AGENTS.md`.
+> **Status 07/12/2026:** banco remoto instalado com as migrations e o patch de
+> segurança; preflight e fluxo completo passam. O site no Cloudflare ainda mostra
+> a demo antiga até a autorização de deploy. O conector, o A1 e a Elgin ficam na
+> máquina da loja. Consulte
+> [docs/INSTALACAO_PENDENCIAS.md](docs/INSTALACAO_PENDENCIAS.md).
 
 Frente de caixa (PDV) da **Eduardo e Borges Perfumaria**, com venda por código de
 barras, controle real de estoque, caixa, financeiro, relatórios, clientes, equipe

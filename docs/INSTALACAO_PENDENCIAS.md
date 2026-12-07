@@ -1,116 +1,98 @@
-# Instalação — verificação e bloqueios
+# Instalação — status em 07/12/2026
 
-## Estado confirmado em 07/12/2026
+## Concluído
 
-- Login no painel Supabase funcionou; projeto `perfumaria`, referência
-  `uoadlauxtnywuvgnqtaw`.
-- Consulta somente leitura no catálogo remoto: nenhuma tabela em `public` ou
-  `private`, nem as funções principais do PDV.
-- Nenhuma migration, cadastro comercial ou emissão foi executada no banco real
-  durante esta revisão.
-- Com sua autorização, os arquivos foram publicados na branch
-  `review/pdv-instalacao-segura-20261207`, sem alterar a `main`.
-- Dependências PHP conferidas por `composer install` a partir do lockfile.
-- TypeScript e o teste de roteamento foram revalidados. Esses resultados não
-  substituem a aprovação dos testes de segurança.
-- Não existe `fiscal-connector/.env` nem certificado A1 em
-  `fiscal-connector/certs/`. Não foram procurados certificados fora dessa pasta.
+- Banco remoto **perfumaria** (`uoadlauxtnywuvgnqtaw`) instalado com as 9
+  migrations e o patch `202612070001_security_integrity.sql`.
+- Verificação remota somente leitura:
+  - `organizations = 0`, `products = 0`, `fiscal_documents = 0`;
+  - `complete_sale` existe;
+  - trigger `payments_validate_cash` existe;
+  - índice `cash_movements_expense_despesa_uniq` existe.
+- `npm run db:check`: fluxo completo aprovado.
+- `npm run db:security:check`: os cinco casos que falhavam agora passam.
+- Leitor de código de barras: 12 testes de unidade/UI passam.
+- Build de produção para Cloudflare compila.
+- A1 conferido em memória: legível pelo Windows, compatível com NFePHP após
+  conversão, CNPJ do emitente confere com o anexo e validade até **07/12/2027**.
+- Certificado, senha e CSC **não** foram gravados neste computador, no Git ou no
+  frontend.
 
-## Por que a instalação não foi liberada
+## Pendente
 
-Os testes de fluxo nominal anteriores passam, mas não eram suficientes para
-aprovar uso real. A verificação local adicional reproduz:
+1. **Publicar a versão nova no Cloudflare.** O endereço
+   `https://carrinho-no-zap.ryuhhero133.workers.dev/` ainda mostra a demo antiga,
+   com dados locais. O `wrangler` não está autenticado; a autorização OAuth
+   expirou duas vezes.
+2. **Criar a conta do proprietário** na tela de primeiro acesso, depois do deploy.
+3. **Máquina da loja:** instalar o conector, o A1 e a impressora Elgin. O A1 e a
+   impressora não estão neste computador.
+4. **Dados fiscais reais:** IE, endereço completo com código IBGE, confirmação do
+   MEI/CRT 4 e regras de NCM/CFOP/CSOSN. O CSC disponível é de homologação; para
+   notas reais, é necessário o CSC de produção.
 
-1. **RPC fiscal entre empresas:** empresa A consegue enfileirar nota de venda
-   da empresa B, quando deveria receber uma recusa.
-2. **Pagamento em dinheiro:** uma venda de R$ 10 aceita valor recebido de R$ 1.
-3. **Regravar despesa paga:** despesa de R$ 5 gera saída duplicada de R$ 10.
-4. **Cancelar despesa paga:** deixa receita indevida de R$ 5, em vez de efeito
-   financeiro líquido zero com histórico preservado.
-5. **Rejeição de cancelamento fiscal:** marca documento como cancelado em vez
-   de preservar a autorização e registrar a rejeição da SEFAZ.
+## Como publicar no Cloudflare
 
-São reproduções em banco **efêmero local** (PGlite), sem chamadas à SEFAZ ou ao
-Supabase remoto. Os dados fictícios existem somente na memória desse teste.
+### Opção A — API Token (recomendada para eu concluir)
+
+No painel Cloudflare:
+
+1. **My Profile → API Tokens → Create Token**.
+2. Use o modelo **Edit Cloudflare Workers**.
+3. Restrinja à conta que possui o Worker `carrinho-no-zap`.
+4. Copie o token e envie somente ele; ele pode ser revogado depois do deploy.
+
+Com o token, o comando é:
 
 ```powershell
-npm run db:security:check
+$env:CLOUDFLARE_API_TOKEN = "token-criado"
+npm run build
+npx wrangler deploy --config .output/server/wrangler.json --name carrinho-no-zap
 ```
 
-O comando retorna código diferente de zero enquanto as falhas persistirem.
-`scripts/apply-supabase.mjs` também verifica esses casos antes de enviar qualquer
-SQL remoto, e `db:push` exige o preflight completo. **Não contorne esse bloqueio
-colando o bundle no SQL Editor.**
+### Opção B — Login interativo
 
-### Locais que precisam de correção
+```powershell
+npx wrangler login
+npm run build
+npx wrangler deploy --config .output/server/wrangler.json --name carrinho-no-zap
+```
 
-- Migration 06: `public.enqueue_fiscal_document` / helper de enfileiramento
-  precisam validar a empresa e o estado da venda no servidor.
-- Migration 06: `public.complete_sale` precisa rejeitar valor recebido inferior
-  ao aplicado em dinheiro.
-- Migration 04: `public.upsert_expense` e `public.cancel_expense` precisam ser
-  idempotentes e consistentes com o livro financeiro e os movimentos de caixa.
-- Migration 05: `public.fiscal_complete_job` precisa validar o resultado do
-  cancelamento, não apenas tratar a conclusão do processamento como aceitação
-  da SEFAZ.
-- Antes de habilitar emissão real, revisar também a recuperação de timeout:
-  o conector hoje gera `cNF`/data de emissão novos a cada tentativa. É necessário
-  persistir o XML assinado e consultar a chave/recibo antes de qualquer reenvio,
-  para não criar uma segunda identidade fiscal.
-- O tratamento de CRT normal ainda usa uma alíquota fixa; não aprovar produção
-  sem regras tributárias revisadas com o contador.
+O navegador precisa concluir o OAuth na conta que possui o Worker.
 
-## Aplicação pelo Lovable
+### Opção C — Publicar pelo Lovable
 
-`AGENTS.md` determina que o esquema seja alterado pelo Lovable, não manualmente
-nos arquivos de migrations. Não há conexão MCP do Lovable nesta sessão.
+Se o projeto publica pelo Lovable, disponibilize a branch de revisão no editor e
+use o fluxo de publicação normal. A `main` não foi alterada.
 
-Abra o projeto:
-
-<https://lovable.dev/projects/a87e094c-8fa6-4ff4-8acc-315432e7b7ea>
-
-As mudanças do PDV e os testes estão disponíveis nesta branch de revisão:
-
+Branch de revisão:
 <https://github.com/ryuhhero133-sketch/carrinho-no-zap/tree/review/pdv-instalacao-segura-20261207>
 
-A `main` não foi alterada. Uma branch publicada no GitHub não significa que o
-Lovable já a selecionou nem que o banco foi instalado. Disponibilize essa branch
-no editor pelo fluxo suportado pelo projeto; não faça merge nem publique em
-produção antes da revisão. Depois, envie:
+## Impressora Elgin i7 Plus
 
-> Continue a instalação do PDV Eduardo e Borges sem alterar o layout, as cores,
-> a logomarca ou as funcionalidades. Use o Supabase perfumaria, referência
-> uoadlauxtnywuvgnqtaw. Não execute o bundle atual antes das correções.
->
-> Revise as migrations existentes e corrija os cinco casos reproduzidos em
-> scripts/security-preflight.mjs: isolamento de empresa na fila fiscal,
-> recebimento em dinheiro inferior ao aplicado, duplicação de saída ao regravar
-> despesa, saldo incorreto no cancelamento de despesa e rejeição de cancelamento
-> fiscal tratada como sucesso. Exija testes para cada caso e valide toda a
-> transação, incluindo estoque, caixa e ledger.
->
-> Proteja também bootstrap do proprietário, mudanças de papéis, referências
-> entre empresas, concorrência entre venda/fechamento de caixa, ownership dos
-> jobs do conector e reapresentação idempotente do XML fiscal após timeout.
-> Não configure alíquotas presumidas para produção.
->
-> Só aplique o esquema após passar nos testes nominais e de segurança. Não
-> insira produtos/clientes/vendas demonstrativos no banco remoto. Não habilite
-> emissão ou automação fiscal em produção. Mantenha certificado A1, senha, CSC
-> e credenciais administrativas fora do frontend.
+O manual identifica a **Elgin i7 Plus** (térmica, 80 mm) e o leitor **Elgin Flash
+II** (USB, emula teclado). Configuração no computador da loja:
 
-## Depois da correção e instalação do banco
+- **USB:** instale o driver da Elgin, compartilhe/defina o nome e use
+  `PRINTER_MODE=windows` + `PRINTER_NAME` exatamente como no Windows.
+- **Rede:** `PRINTER_MODE=network`, `PRINTER_HOST=IP`, `PRINTER_PORT=9100`.
+- **PDF/DANFE:** `PRINTER_MODE=sumatra` com `SUMATRA_PATH`.
 
-1. Verificar as tabelas, policies e RPCs no projeto correto.
-2. Configurar a conta real do proprietário, sem senha padrão nem bootstrap
-   aberto ao primeiro visitante.
-3. Validar o PDV com dados reais autorizados; testes fictícios ficam no ambiente
-   local/de homologação.
-4. Configurar A1 e senha somente na máquina do conector; informar o CSC pelo
-   fluxo seguro e configurar token de dispositivo e impressora.
-5. Validar NFC-e em homologação e recuperação de falhas antes de produção.
-6. Publicar no Cloudflare somente com autorização, domínio e Auth redirects
-   definidos.
+O modo `none` só salva os arquivos; não testa a impressora.
 
-Não foram executados envio fiscal, teste de impressora física nem deploy no
-Cloudflare nesta revisão.
+## Fiscal
+
+O conector já está no repositório. Na máquina da loja:
+
+```powershell
+cd fiscal-connector
+composer install
+Copy-Item .env.example .env
+.\Configurar-Certificado.ps1 -PfxPath "C:\Caminho\certificado.pfx" -Cnpj "36293105000123"
+php bin/check.php --sefaz
+php bin/connector.php
+```
+
+Antes de produção, o contador deve confirmar a emissão de NFC-e pelo MEI, a IE, o
+endereço/IBGE, o CSC de produção e a tributação dos perfumes. Não habilite
+produção nem alíquotas presumidas sem essa validação.
