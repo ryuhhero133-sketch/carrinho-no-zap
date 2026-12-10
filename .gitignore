@@ -60,3 +60,4 @@ fiscal-connector/certs/emitente.pfx
 fiscal-connector/php/
 fiscal-connector/composer.phar
 fiscal-connector/Iniciar-Conector.cmd
+!.env.production
