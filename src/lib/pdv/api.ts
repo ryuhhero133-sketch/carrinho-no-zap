@@ -649,6 +649,37 @@ export async function queuePrint(
   return unwrapJson<number>(data, error);
 }
 
+export type PrintJobStatus = {
+  id: number;
+  status: "queued" | "processing" | "done" | "error";
+  kind: string;
+  attempts: number;
+  lastError: string;
+};
+
+export async function fetchPrintJob(id: number): Promise<PrintJobStatus> {
+  const { data, error } = await supabase
+    .from("print_jobs")
+    .select("id, status, kind, attempts, last_error")
+    .eq("id", id)
+    .single<{
+      id: number;
+      status: string;
+      kind: string;
+      attempts: number;
+      last_error: string | null;
+    }>();
+  if (error) throw new ApiError(error.message, error.code ?? "DB_ERROR");
+  if (!data) throw new ApiError("Job de impressão não encontrado.", "PRINT_JOB_NOT_FOUND");
+  return {
+    id: data.id,
+    status: data.status as PrintJobStatus["status"],
+    kind: data.kind,
+    attempts: data.attempts,
+    lastError: data.last_error ?? "",
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Equipe
 // ---------------------------------------------------------------------------

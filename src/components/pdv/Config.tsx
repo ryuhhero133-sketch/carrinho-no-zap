@@ -65,6 +65,7 @@ export function Config({ onClose }: { onClose: () => void }) {
     requestStatusAction,
     createDeviceAction,
     revokeDeviceAction,
+    queuePrintAction,
   } = usePDV();
 
   const canEdit = staff?.role === "owner" || staff?.role === "admin";
@@ -281,6 +282,20 @@ export function Config({ onClose }: { onClose: () => void }) {
       setNewDevice({ name: device.name, token: device.token });
       toast.success("Conector criado. Copie o token agora.");
       await loadDevices();
+    } catch (caught) {
+      toast.error(friendlyError(caught));
+    }
+  }
+
+  async function handleTestPrint() {
+    const sale = sales.find((item) => item.status === "completed");
+    if (!sale) {
+      toast.error("Faça uma venda primeiro para testar a impressora.");
+      return;
+    }
+    try {
+      const id = await queuePrintAction(sale.id, "receipt", { copies: 1 });
+      toast.success(`Teste de impressão enviado (job #${id}).`);
     } catch (caught) {
       toast.error(friendlyError(caught));
     }
@@ -733,7 +748,7 @@ export function Config({ onClose }: { onClose: () => void }) {
 
       <section className="mt-5">
         <h3 className="mb-2 font-semibold text-gold">Conector fiscal local</h3>
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input
             className={inputCls}
             placeholder="Nome do conector"
@@ -742,6 +757,9 @@ export function Config({ onClose }: { onClose: () => void }) {
           />
           <button type="button" className={btnGhost} onClick={() => void handleCreateDevice()}>
             Criar token
+          </button>
+          <button type="button" className={btnGhost} onClick={() => void handleTestPrint()}>
+            Testar impressora
           </button>
         </div>
 

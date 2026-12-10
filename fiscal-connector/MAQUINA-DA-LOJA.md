@@ -4,7 +4,36 @@ O site fica no **Cloudflare**. O **A1, o CSC e a impressora Elgin** não podem f
 no navegador; por isso a loja precisa de um pequeno conector local nesta máquina.
 Não instale o conector no servidor do Cloudflare.
 
-## Pré-requisitos
+## Instalação em um clique (recomendada)
+
+No computador da loja, com a Elgin já instalada no Windows:
+
+1. Baixe o ZIP da branch de revisão:
+   <https://github.com/ryuhhero133-sketch/carrinho-no-zap/archive/refs/heads/review/pdv-instalacao-segura-20261207.zip>
+2. Extraia em `C:\PDV`.
+3. No PDV, abra **Configurações → Conector fiscal local → Criar token** e copie o token.
+4. Clique com o botão direito em `fiscal-connector\Instalar-Windows.ps1` → **Executar com
+   PowerShell**.
+5. Informe o token, o caminho do `.pfx`, o CNPJ e a senha do A1 quando pedir.
+6. O instalador baixa o PHP portátil, instala as dependências, detecta a Elgin pelo
+   `Get-Printer`, configura o `.env`, cria o atalho de inicialização e abre o conector.
+
+Se o Windows bloquear o script:
+
+```powershell
+cd C:\PDV\fiscal-connector
+powershell -ExecutionPolicy Bypass -File .\Instalar-Windows.ps1
+```
+
+O instalador pergunta o nome da impressora se não encontrar “Elgin” automaticamente.
+O nome precisa ser exatamente o da fila do Windows (`Get-Printer`). Ele não substitui
+um A1 já configurado.
+
+Depois de iniciar, os recibos que estavam na fila devem sair em alguns segundos. No
+PDV, o botão **Imprimir na Elgin** mostra o status: na fila, imprimindo, impresso ou
+erro.
+
+## Pré-requisitos manuais
 
 - Windows com PHP 8.2+ (extensões `curl`, `openssl`, `dom`, `mbstring`, `soap` e `gd`)
   Composer 2

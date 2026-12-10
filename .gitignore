@@ -55,3 +55,8 @@ fiscal-connector/certs/local-certificate.json
 fiscal-connector/certs/emitente.pfx
 !fiscal-connector/.env.example
 !fiscal-connector/.env.certificate.example
+
+# Instalador do conector no PC da loja
+fiscal-connector/php/
+fiscal-connector/composer.phar
+fiscal-connector/Iniciar-Conector.cmd

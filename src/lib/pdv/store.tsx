@@ -94,7 +94,7 @@ type PDVContextValue = {
     saleId: string,
     kind: "receipt" | "danfe",
     payload?: Record<string, unknown>,
-  ) => Promise<void>;
+  ) => Promise<number>;
 };
 
 const PDVContext = createContext<PDVContextValue | null>(null);
@@ -343,7 +343,7 @@ export function PDVProvider({ children }: { children: ReactNode }) {
 
   const queuePrintAction = useCallback(
     async (saleId: string, kind: "receipt" | "danfe", payload: Record<string, unknown> = {}) => {
-      await queuePrint(saleId, kind, payload);
+      return await queuePrint(saleId, kind, payload);
     },
     [],
   );

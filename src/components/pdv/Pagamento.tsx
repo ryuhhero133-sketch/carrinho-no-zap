@@ -5,7 +5,12 @@ import { Modal, Stat, btnGhost, btnGold, inputCls } from "./Modal";
 import { Receipt } from "./Receipt";
 import { useAuth } from "@/lib/auth";
 import { usePDV } from "@/lib/pdv/store";
-import { downloadSaleXml, type CheckoutPaymentInput } from "@/lib/pdv/api";
+import {
+  downloadSaleXml,
+  fetchPrintJob,
+  type CheckoutPaymentInput,
+  type PrintJobStatus,
+} from "@/lib/pdv/api";
 import { friendlyError } from "@/lib/pdv/errors";
 import { brl, paymentLabel, uuid } from "@/lib/pdv/format";
 import { saleMessage, zapLink } from "@/lib/pdv/whatsapp";
@@ -77,6 +82,33 @@ export function Pagamento({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState(() => initialIdempotencyKey(cart));
+  const [printJob, setPrintJob] = useState<PrintJobStatus | null>(null);
+
+  useEffect(() => {
+    if (!printJob || printJob.status === "done" || printJob.status === "error") return;
+    let active = true;
+    let ticks = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const poll = async () => {
+      ticks += 1;
+      try {
+        const job = await fetchPrintJob(printJob.id);
+        if (active) setPrintJob(job);
+      } catch {
+        // O job pode ainda não estar visível; tenta de novo no próximo ciclo.
+      }
+      if (ticks >= 60) {
+        active = false;
+        if (timer) clearInterval(timer);
+      }
+    };
+    timer = setInterval(() => void poll(), 2000);
+    void poll();
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [printJob?.id, printJob?.status]);
 
   useEffect(() => {
     try {
@@ -182,14 +214,22 @@ export function Pagamento({
     setMisto({ Dinheiro: 0, PIX: 0, Cartão: 0 });
     setCliente("");
     setInstallments(1);
+    setPrintJob(null);
     onNew();
   }
 
   async function handleThermal() {
     if (!sale) return;
     try {
-      await queuePrintAction(sale.id, "receipt", { copies: 1 });
-      toast.success("Comprovante enviado para a fila da impressora térmica.");
+      const jobId = await queuePrintAction(sale.id, "receipt", { copies: 1 });
+      setPrintJob({
+        id: jobId,
+        status: "queued",
+        kind: "receipt",
+        attempts: 0,
+        lastError: "",
+      });
+      toast.success("Enviado para a impressora Elgin. Aguardando o conector da loja.");
     } catch (caught) {
       toast.error(friendlyError(caught));
     }
@@ -346,11 +386,15 @@ export function Pagamento({
           <Receipt sale={sale} org={org} footer={settings.receipt_footer ?? ""} />
 
           <div className="flex flex-wrap gap-2">
-            <button className={btnGhost} onClick={() => window.print()}>
-              <Printer className="mr-1 inline" size={16} /> Imprimir comprovante
+            <button
+              className={btnGold}
+              disabled={printJob?.status === "queued" || printJob?.status === "processing"}
+              onClick={() => void handleThermal()}
+            >
+              <ReceiptText className="mr-1 inline" size={16} /> Imprimir na Elgin
             </button>
-            <button className={btnGhost} onClick={() => void handleThermal()}>
-              <ReceiptText className="mr-1 inline" size={16} /> Imprimir na térmica
+            <button className={btnGhost} onClick={() => window.print()}>
+              <Printer className="mr-1 inline" size={16} /> Imprimir comprovante (navegador)
             </button>
             {sale.fiscalStatus === "authorized" && (
               <button className={btnGhost} onClick={() => void handleXml()}>
@@ -377,6 +421,36 @@ export function Pagamento({
             A impressão térmica e a emissão da NFC-e são processadas pelo conector local. O
             comprovante do navegador não substitui o DANFE NFC-e.
           </p>
+
+          {printJob && (
+            <div
+              className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${
+                printJob.status === "done"
+                  ? "border-zap/60 bg-zap/10 text-zap"
+                  : printJob.status === "error"
+                    ? "border-destructive/60 bg-destructive/15 text-pearl"
+                    : "border-gold/50 bg-gold/10 text-gold-glow"
+              }`}
+            >
+              {printJob.status === "queued" && (
+                <span>
+                  Impressão enviada (job #{printJob.id}). Aguardando o conector da loja buscar a
+                  fila. Se ficar assim, abra o conector na máquina da loja.
+                </span>
+              )}
+              {printJob.status === "processing" && (
+                <span>
+                  <Loader2 className="mr-1 inline animate-spin" size={14} /> Imprimindo na Elgin…
+                </span>
+              )}
+              {printJob.status === "done" && <span>Impresso na Elgin.</span>}
+              {printJob.status === "error" && (
+                <span>
+                  A impressora não aceitou o job. {printJob.lastError || "Veja o log do conector."}
+                </span>
+              )}
+            </div>
+          )}
 
           {sale.pagamentos.length > 0 && (
             <div className="text-xs text-pearl/60">
