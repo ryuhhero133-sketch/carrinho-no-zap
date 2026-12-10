@@ -1,5 +1,11 @@
 # Configuração no computador da loja
 
+> **Windows 8.1:** o instalador detecta e usa PHP 8.3. O Chrome 109 é o último
+> disponível para 8.1; o site foi projetado para Chrome 111+. Ele pode abrir com
+> pequenas diferenças visuais. Para uso fiscal diário e segurança, o ideal é
+> migrar esse PC para Windows 10/11 64 bits. O banco está no Supabase; a migração
+> não perde vendas nem produtos.
+
 O site fica no **Cloudflare**. O **A1, o CSC e a impressora Elgin** não podem ficar
 no navegador; por isso a loja precisa de um pequeno conector local nesta máquina.
 Não instale o conector no servidor do Cloudflare.

@@ -7,6 +7,7 @@ param(
     [string]$Cnpj,
     [System.Security.SecureString]$CertificatePassword,
     [string]$PhpPath,
+    [string]$PhpVersion,
     [switch]$SkipCertificate,
     [switch]$DryRun
 )
@@ -61,9 +62,29 @@ if (-not $PhpPath -and -not (Test-Path -LiteralPath $php)) {
         Write-Host "  Seria baixado o PHP portatil em $phpDir"
     } else {
         $releases = Invoke-RestMethod -Uri 'https://windows.php.net/downloads/releases/releases.json' -TimeoutSec 60
-        $version = @('8.5', '8.4', '8.3') | Where-Object { $releases.PSObject.Properties.Name -contains $_ } | Select-Object -First 1
+        $os = [Environment]::OSVersion.Version
+        $isWindows81 = ($os.Major -eq 6 -and $os.Minor -eq 3)
+        if ($isWindows81) {
+            Write-Warn "Windows 8.1 detectado. Usando PHP 8.3; o navegador recomendado e o Chrome 109."
+        }
+        $preferred = if ($PhpVersion) {
+            @($PhpVersion)
+        } elseif ($isWindows81) {
+            @('8.3', '8.2')
+        } else {
+            @('8.5', '8.4', '8.3')
+        }
+        $version = $preferred | Where-Object { $releases.PSObject.Properties.Name -contains $_ } | Select-Object -First 1
+        if (-not $version) { Fail "Nao foi possivel localizar uma versao compativel do PHP." }
         $node = $releases.$version.'ts-vs17-x64'
-        if (-not $node) { Fail "Nao foi possivel localizar o PHP portatil para Windows x64." }
+        if (-not $node) { $node = $releases.$version.'ts-vs16-x64' }
+        $arch = 'x64'
+        if (-not [Environment]::Is64BitOperatingSystem) {
+            $arch = 'x86'
+            $node = $releases.$version.'ts-vs17-x86'
+            if (-not $node) { $node = $releases.$version.'ts-vs16-x86' }
+        }
+        if (-not $node) { Fail "Nao foi possivel localizar o PHP portatil para Windows $arch." }
         $zipName = $node.zip.path
         $zipFile = Join-Path $env:TEMP $zipName
         Write-Host "  Baixando $zipName ..."
