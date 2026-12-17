@@ -29,9 +29,13 @@ type AuthContextValue = {
   settings: Partial<Settings>;
   initialized: boolean;
   error: string;
+  recovering: boolean;
+  resetSuccess: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  completePasswordReset: (password: string) => Promise<void>;
   claimOwner: (name: string, company: string, cnpj: string) => Promise<void>;
   refresh: () => Promise<void>;
   clearError: () => void;
@@ -48,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [error, setError] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
 
   const loadProfile = useCallback(async (nextSession: Session | null) => {
     setLoading(true);
@@ -57,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStaff(null);
       setOrg(null);
       setSettings({});
+      setRecovering(false);
       setLoading(false);
       return;
     }
@@ -108,6 +115,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (typeof window !== "undefined" && /(?:^|[#&])type=recovery(?:&|$)/.test(window.location.hash)) {
+      setRecovering(true);
+    }
+
     let alive = true;
 
     void supabase.auth.getSession().then(({ data }) => {
@@ -115,8 +126,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void loadProfile(data.session);
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
+      if (event === "PASSWORD_RECOVERY") {
+        setRecovering(true);
+      }
       // Evita deadlock: o supabase-js recomenda não chamar o client de dentro
       // do callback de auth de forma síncrona.
       setTimeout(() => {
@@ -150,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(message);
         throw new Error(message);
       }
+      setResetSuccess(false);
       await loadProfile(data.session);
     },
     [loadProfile],
@@ -184,6 +199,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOrg(null);
     setSettings({});
     setError("");
+    setRecovering(false);
+    setResetSuccess(false);
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const redirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      ...(redirectTo ? { redirectTo } : {}),
+    });
+    if (resetError) {
+      throw new Error(friendlyError(resetError));
+    }
+  }, []);
+
+  const completePasswordReset = useCallback(async (newPassword: string) => {
+    setError("");
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) {
+      const message = friendlyError(updateError);
+      setError(message);
+      throw new Error(message);
+    }
+    setRecovering(false);
+    setResetSuccess(true);
+    await supabase.auth.signOut();
+    setSession(null);
+    setStaff(null);
+    setOrg(null);
+    setSettings({});
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, []);
 
   const claimOwner = useCallback(
@@ -215,9 +262,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       settings,
       initialized,
       error,
+      recovering,
+      resetSuccess,
       signIn,
       signUp,
       signOut,
+      requestPasswordReset,
+      completePasswordReset,
       claimOwner,
       refresh,
       clearError,
@@ -231,9 +282,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       settings,
       initialized,
       error,
+      recovering,
+      resetSuccess,
       signIn,
       signUp,
       signOut,
+      requestPasswordReset,
+      completePasswordReset,
       claimOwner,
       refresh,
       clearError,

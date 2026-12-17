@@ -6,10 +6,11 @@ import { useAuth } from "@/lib/auth";
 import { friendlyError } from "@/lib/pdv/errors";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { configured, loading, session, staff, org, initialized, error } = useAuth();
+  const { configured, loading, session, staff, org, initialized, error, recovering } = useAuth();
 
   if (!configured) return <ConfigurationScreen />;
   if (loading) return <Splash />;
+  if (recovering && session) return <ResetPasswordScreen />;
   if (!session) return <AuthScreen initialized={initialized} externalError={error} />;
   if (!staff) return <PendingScreen initialized={initialized} />;
   if (!staff.active) return <InactiveScreen />;
@@ -72,11 +73,13 @@ function AuthScreen({
   initialized: boolean;
   externalError: string;
 }) {
-  const { signIn, signUp, claimOwner } = useAuth();
-  const [mode, setMode] = useState<"login" | "setup">(initialized ? "login" : "setup");
+  const { signIn, signUp, claimOwner, requestPasswordReset, resetSuccess } = useAuth();
+  const [mode, setMode] = useState<"login" | "setup" | "forgot">(initialized ? "login" : "setup");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
+  const [info, setInfo] = useState(
+    resetSuccess ? "Senha alterada com sucesso. Entre com a nova senha." : "",
+  );
   const [name, setName] = useState("");
   const [company, setCompany] = useState("Eduardo e Borges Perfumaria");
   const [cnpj, setCnpj] = useState("");
@@ -94,6 +97,23 @@ function AuthScreen({
     setInfo("");
     try {
       await signIn(email, password);
+    } catch (caught) {
+      setError(friendlyError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleForgot(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setInfo("");
+    try {
+      await requestPasswordReset(email);
+      setInfo(
+        "Se existir uma conta com este e-mail, enviaremos um link para criar uma nova senha. Confira a caixa de entrada e o spam.",
+      );
     } catch (caught) {
       setError(friendlyError(caught));
     } finally {
@@ -141,7 +161,7 @@ function AuthScreen({
             setMode("login");
             setError("");
           }}
-          className={`flex-1 rounded-md py-2 font-semibold ${mode === "login" ? "gold-bar text-ink" : "text-gold"}`}
+          className={`flex-1 rounded-md py-2 font-semibold ${mode !== "setup" ? "gold-bar text-ink" : "text-gold"}`}
         >
           Entrar
         </button>
@@ -151,6 +171,7 @@ function AuthScreen({
             onClick={() => {
               setMode("setup");
               setError("");
+              setInfo("");
             }}
             className={`flex-1 rounded-md py-2 font-semibold ${mode === "setup" ? "gold-bar text-ink" : "text-gold"}`}
           >
@@ -200,9 +221,54 @@ function AuthScreen({
           >
             {busy && <Loader2 className="animate-spin" size={16} />} Entrar no PDV
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("forgot");
+              setError("");
+              setInfo("");
+            }}
+            className="w-full text-center text-xs text-gold underline underline-offset-2 hover:text-gold-glow"
+          >
+            Esqueci minha senha
+          </button>
           <p className="text-center text-[11px] text-pearl/50">
             Acesso restrito à equipe da Eduardo e Borges.
           </p>
+        </form>
+      ) : mode === "forgot" ? (
+        <form onSubmit={handleForgot} className="space-y-3">
+          <p className="text-xs text-pearl/70">
+            Informe o e-mail cadastrado no PDV. Enviaremos um link para você criar uma nova senha.
+          </p>
+          <label className="block text-xs text-pearl/70">
+            E-mail
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              className={inputCls}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <button
+            disabled={busy}
+            className={`${btnGold} flex w-full items-center justify-center gap-2`}
+          >
+            {busy && <Loader2 className="animate-spin" size={16} />} Enviar link de redefinição
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError("");
+              setInfo("");
+            }}
+            className="w-full text-center text-xs text-pearl/60 underline"
+          >
+            Voltar para entrar
+          </button>
         </form>
       ) : (
         <form onSubmit={handleSetup} className="space-y-3">
@@ -268,6 +334,81 @@ function AuthScreen({
           </button>
         </form>
       )}
+    </Shell>
+  );
+}
+
+function ResetPasswordScreen() {
+  const { completePasswordReset } = useAuth();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (password.length < 8) {
+      setError("Use uma senha com pelo menos 8 caracteres.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("As senhas não conferem.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await completePasswordReset(password);
+    } catch (caught) {
+      setError(friendlyError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Shell>
+      <h1 className="mb-2 text-center text-lg font-semibold text-gold">Criar nova senha</h1>
+      <p className="mb-3 text-center text-xs text-pearl/60">
+        Defina a nova senha de acesso ao PDV. Depois você entrará com ela.
+      </p>
+      {error && (
+        <div className="mb-3 rounded-md border border-destructive/60 bg-destructive/15 px-3 py-2 text-xs text-pearl">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <label className="block text-xs text-pearl/70">
+          Nova senha (mínimo 8 caracteres)
+          <input
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className={inputCls}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <label className="block text-xs text-pearl/70">
+          Confirmar nova senha
+          <input
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className={inputCls}
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
+        </label>
+        <button
+          disabled={busy}
+          className={`${btnGold} flex w-full items-center justify-center gap-2`}
+        >
+          {busy && <Loader2 className="animate-spin" size={16} />} Salvar nova senha
+        </button>
+      </form>
     </Shell>
   );
 }
