@@ -45,6 +45,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $BaseDir 'composer.json'))) {
     Fail "Execute este script dentro da pasta fiscal-connector."
 }
 $BaseDir = (Resolve-Path -LiteralPath $BaseDir).Path
+$arch = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
 
 if ($DryRun) {
     Write-Host "MODO DE TESTE: nenhum download, instalacao ou impressao sera executado." -ForegroundColor Yellow
@@ -74,17 +75,22 @@ if (-not $PhpPath -and -not (Test-Path -LiteralPath $php)) {
         } else {
             @('8.5', '8.4', '8.3')
         }
-        $version = $preferred | Where-Object { $releases.PSObject.Properties.Name -contains $_ } | Select-Object -First 1
-        if (-not $version) { Fail "Nao foi possivel localizar uma versao compativel do PHP." }
-        $node = $releases.$version.'ts-vs17-x64'
-        if (-not $node) { $node = $releases.$version.'ts-vs16-x64' }
-        $arch = 'x64'
-        if (-not [Environment]::Is64BitOperatingSystem) {
-            $arch = 'x86'
-            $node = $releases.$version.'ts-vs17-x86'
-            if (-not $node) { $node = $releases.$version.'ts-vs16-x86' }
+        $chosenVersion = $null
+        $node = $null
+        foreach ($candidate in $preferred) {
+            if ($releases.PSObject.Properties.Name -notcontains $candidate) { continue }
+            $key17 = "ts-vs17-$arch"
+            $key16 = "ts-vs16-$arch"
+            $candidateNode = $releases.$candidate.$key17
+            if (-not $candidateNode) { $candidateNode = $releases.$candidate.$key16 }
+            if ($candidateNode) {
+                $chosenVersion = $candidate
+                $node = $candidateNode
+                break
+            }
         }
         if (-not $node) { Fail "Nao foi possivel localizar o PHP portatil para Windows $arch." }
+        $version = $chosenVersion
         $zipName = $node.zip.path
         $zipFile = Join-Path $env:TEMP $zipName
         Write-Host "  Baixando $zipName ..."
@@ -128,7 +134,7 @@ max_execution_time=300
     }
     & $php -v | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        Fail "O PHP nao executou. Instale o Microsoft Visual C++ 2015-2022 x64 e rode novamente."
+        Fail "O PHP nao executou. Instale o Microsoft Visual C++ 2015-2022 Redistributable ($arch) e rode novamente."
     }
     & $php -m | Out-Null
     Write-Ok ("PHP " + ((& $php -r "echo PHP_VERSION;") 2>$null))
